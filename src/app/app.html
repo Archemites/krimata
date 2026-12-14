@@ -1,17 +1,62 @@
 <div class="workspace-shell">
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">LO</span>
-      <div>
-        <div class="brand-title">{{ title() }}</div>
-        <div class="brand-sub">Copiloto de Finanças &amp; Operações</div>
+  <header class="app-header">
+    <div class="header-inner header-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">K</span>
+        <span class="brand-title">{{ title() }}</span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-sub">Controladoria Financeira</span>
       </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        (click)="refreshData()"
+        [disabled]="api.isLoadingDashboard()"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <polyline points="21 3 21 9 15 9" />
+        </svg>
+        @if (api.isLoadingDashboard()) {
+          Atualizando...
+        } @else {
+          Atualizar
+        }
+      </button>
     </div>
 
-    <nav class="nav-tabs" aria-label="Visões do sistema">
-      <a routerLink="/dashboard" routerLinkActive="active" class="nav-link">Dashboard</a>
-      <a routerLink="/triage" routerLinkActive="active" class="nav-link">Triagem IA</a>
-    </nav>
+    <div class="header-inner">
+      <nav class="tab-bar" aria-label="Navegação principal">
+        <a routerLink="/visao-geral" routerLinkActive="active" class="tab-link">Visão Geral</a>
+        <a routerLink="/lancamentos" routerLinkActive="active" class="tab-link">Lançamentos</a>
+        <a routerLink="/centros-de-custo" routerLinkActive="active" class="tab-link">
+          Centros de Custo
+        </a>
+        <a routerLink="/auditoria" routerLinkActive="active" class="tab-link">
+          Auditoria
+          @if (api.summary().anomalyCount > 0) {
+            <span class="tab-badge tab-badge-warn">{{ api.summary().anomalyCount }}</span>
+          }
+        </a>
+        <a routerLink="/importacao" routerLinkActive="active" class="tab-link">
+          Importação
+          @if (api.reviewItems().length > 0) {
+            <span class="tab-badge">{{ api.reviewItems().length }}</span>
+          }
+        </a>
+      </nav>
+    </div>
   </header>
 
   <main class="workspace-main">

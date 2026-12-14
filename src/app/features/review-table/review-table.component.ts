@@ -1,19 +1,28 @@
-import { Component, inject } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
+import { TransactionType } from '../../core/models/ledger.models';
 import { LedgerApiService } from '../../core/services/ledger-api.service';
 
 @Component({
   selector: 'app-review-table',
   standalone: true,
+  imports: [CurrencyPipe],
   template: `
-    <section class="panel" aria-label="Mesa de revisão human-in-the-loop">
-      <div class="panel-header">
+    <section class="step-block" aria-label="Etapa 2: Conferência pré-lançamento">
+      <div class="step-header">
         <div>
-          <h2>Mesa de Revisão (Human-in-the-Loop)</h2>
-          <p class="subtitle">
-            Edite descrições, ajuste valores ou altere o centro de custo antes de gravar no banco.
-            @if (api.reviewAnomalyCount() > 0) {
-              <strong class="warning">
-                {{ api.reviewAnomalyCount() }} alerta(s) de auditoria destacado(s).
+          <div class="step-title-row">
+            <span class="step-index">02</span>
+            <h2>Conferência Pré-Lançamento</h2>
+          </div>
+          <p class="section-subtitle tabular">
+            {{ batchMetrics().count }} item(ns) · Entradas:
+            {{ batchMetrics().totalIn | currency: 'BRL' : 'symbol' : '1.2-2' }} · Saídas:
+            {{ batchMetrics().totalOut | currency: 'BRL' : 'symbol' : '1.2-2' }}
+            @if (batchMetrics().anomalies > 0) {
+              ·
+              <strong class="warning-text">
+                {{ batchMetrics().anomalies }} ocorrência(s) sinalizada(s)
               </strong>
             }
           </p>
@@ -27,15 +36,15 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
         >
           @if (api.isSavingBatch()) {
             <span class="spinner" aria-hidden="true"></span>
-            Salvando no Banco...
+            Contabilizando...
           } @else {
-            Aprovar e Salvar no Banco
+            Aprovar e Contabilizar
           }
         </button>
       </div>
 
       <div class="table-wrap">
-        <table class="data-table review-table">
+        <table class="data-table">
           <thead>
             <tr>
               <th>Data</th>
@@ -50,12 +59,12 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
           <tbody>
             @for (item of api.reviewItems(); track item.localId) {
               <tr [class.row-anomaly]="item.hasAnomaly">
-                <td class="mono">{{ item.occurredAt }}</td>
+                <td class="tabular muted-text">{{ item.occurredAt }}</td>
 
                 <td class="cell-description">
                   <input
                     type="text"
-                    class="inline-input inline-input-text"
+                    class="inline-input"
                     [value]="item.description"
                     (input)="onDescriptionChange(item.localId, $event)"
                     aria-label="Descrição do lançamento"
@@ -63,13 +72,15 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
                 </td>
 
                 <td>
-                  <span
-                    class="type-badge"
-                    [class.type-in]="item.transactionType === 'IN'"
-                    [class.type-out]="item.transactionType === 'OUT'"
+                  <select
+                    class="inline-select"
+                    [value]="item.transactionType"
+                    (change)="onTypeChange(item.localId, $event)"
+                    aria-label="Tipo de lançamento"
                   >
-                    {{ item.transactionType }}
-                  </span>
+                    <option value="IN">Entrada</option>
+                    <option value="OUT">Saída</option>
+                  </select>
                 </td>
 
                 <td class="num cell-amount">
@@ -77,7 +88,7 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
                     type="number"
                     step="0.01"
                     min="0.01"
-                    class="inline-input inline-input-number mono"
+                    class="inline-input inline-input-number"
                     [value]="item.amount"
                     (input)="onAmountChange(item.localId, $event)"
                     aria-label="Valor do lançamento"
@@ -86,7 +97,7 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
 
                 <td>
                   <select
-                    class="select-cc"
+                    class="inline-select"
                     [value]="resolveCenterId(item.suggestedCostCenterId, item.suggestedCostCenterName)"
                     (change)="onCostCenterChange(item.localId, $event)"
                     aria-label="Centro de Custo"
@@ -99,19 +110,35 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
 
                 <td>
                   @if (item.hasAnomaly) {
-                    <span class="badge-anomaly" role="status">
-                      <span aria-hidden="true">⚠</span>
-                      {{ item.anomalyReason || 'Anomalia detectada pela auditoria' }}
+                    <span class="anomaly-cell" role="status">
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 9v4" />
+                        <path d="M12 17h.01" />
+                        <path
+                          d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"
+                        />
+                      </svg>
+                      {{ item.anomalyReason || 'Ocorrência identificada na conferência' }}
                     </span>
                   } @else {
-                    <span class="badge-ok">OK</span>
+                    <span class="tag tag-ok">Regular</span>
                   }
                 </td>
 
                 <td>
                   <button
                     type="button"
-                    class="btn-icon-remove"
+                    class="btn btn-danger-outline btn-sm"
                     (click)="removeRow(item.localId)"
                     aria-label="Remover linha"
                   >
@@ -129,6 +156,29 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
 export class ReviewTableComponent {
   protected readonly api = inject(LedgerApiService);
 
+  protected readonly batchMetrics = computed(() => {
+    const items = this.api.reviewItems();
+    let totalIn = 0;
+    let totalOut = 0;
+    let anomalies = 0;
+    for (const item of items) {
+      if (item.transactionType === 'IN') {
+        totalIn += item.amount;
+      } else {
+        totalOut += item.amount;
+      }
+      if (item.hasAnomaly) {
+        anomalies += 1;
+      }
+    }
+    return {
+      count: items.length,
+      totalIn,
+      totalOut,
+      anomalies,
+    };
+  });
+
   protected resolveCenterId(suggestedId: number | null, suggestedName: string): number {
     const centers = this.api.availableCostCenters();
     if (suggestedId !== null && centers.some((c) => c.id === suggestedId)) {
@@ -143,6 +193,13 @@ export class ReviewTableComponent {
   protected onDescriptionChange(localId: string, event: Event): void {
     const input = event.target as HTMLInputElement;
     this.api.updateReviewItem(localId, { description: input.value });
+  }
+
+  protected onTypeChange(localId: string, event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    this.api.updateReviewItem(localId, {
+      transactionType: select.value as TransactionType,
+    });
   }
 
   protected onAmountChange(localId: string, event: Event): void {

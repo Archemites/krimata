@@ -37,6 +37,7 @@ export class LedgerApiService {
   private readonly _analysisMeta = signal<AnalysisMeta | null>(null);
 
   private readonly _isLoadingDashboard = signal<boolean>(false);
+  private readonly _hasLoadedDashboard = signal<boolean>(false);
   private readonly _isAnalyzing = signal<boolean>(false);
   private readonly _isSavingBatch = signal<boolean>(false);
   private readonly _errorMessage = signal<string | null>(null);
@@ -60,6 +61,7 @@ export class LedgerApiService {
   readonly analysisMeta = this._analysisMeta.asReadonly();
 
   readonly isLoadingDashboard = this._isLoadingDashboard.asReadonly();
+  readonly hasLoadedDashboard = this._hasLoadedDashboard.asReadonly();
   readonly isAnalyzing = this._isAnalyzing.asReadonly();
   readonly isSavingBatch = this._isSavingBatch.asReadonly();
   readonly errorMessage = this._errorMessage.asReadonly();
@@ -79,6 +81,17 @@ export class LedgerApiService {
     this.clearMessages();
   }
 
+  clearRawText(): void {
+    this._rawText.set('');
+    this.clearMessages();
+  }
+
+  async ensureDashboardLoaded(): Promise<void> {
+    if (!this._hasLoadedDashboard() && !this._isLoadingDashboard()) {
+      await this.loadDashboard();
+    }
+  }
+
   async loadDashboard(): Promise<void> {
     this._isLoadingDashboard.set(true);
     this._errorMessage.set(null);
@@ -89,6 +102,7 @@ export class LedgerApiService {
       this._summary.set(parsed.summary);
       this._costCenters.set(parsed.costCenters);
       this._recentTransactions.set(parsed.recentTransactions);
+      this._hasLoadedDashboard.set(true);
     } catch (error) {
       this._errorMessage.set(
         this.extractErrorMessage(error, 'Não foi possível carregar os dados do painel.'),
@@ -136,12 +150,12 @@ export class LedgerApiService {
         this._errorMessage.set('Nenhum lançamento financeiro foi identificado no texto informado.');
       } else {
         this._successMessage.set(
-          `${drafts.length} lançamento(s) extraído(s) para revisão antes de salvar no banco.`,
+          `${drafts.length} lançamento(s) extraído(s) para conferência pré-lançamento.`,
         );
       }
     } catch (error) {
       this._errorMessage.set(
-        this.extractErrorMessage(error, 'Falha ao analisar os lançamentos com IA.'),
+        this.extractErrorMessage(error, 'Falha ao processar os lançamentos.'),
       );
     } finally {
       this._isAnalyzing.set(false);
