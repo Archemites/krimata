@@ -2,11 +2,12 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LedgerApiService } from '../../core/services/ledger-api.service';
+import { ExportModalComponent } from './export-modal.component';
 
 @Component({
   selector: 'app-transactions',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink],
+  imports: [CurrencyPipe, RouterLink, ExportModalComponent],
   template: `
     <section class="page-header">
       <div>
@@ -21,10 +22,10 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
         <button
           type="button"
           class="btn btn-secondary"
-          (click)="exportCsv()"
+          (click)="openExportModal()"
           [disabled]="filteredTransactions().length === 0"
         >
-          Exportar CSV
+          Exportar (Excel / CSV)
         </button>
         <a routerLink="/importacao" class="btn btn-primary">Importar Extrato</a>
       </div>
@@ -207,6 +208,10 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
         </table>
       </div>
     }
+
+    @if (isExportModalOpen()) {
+      <app-export-modal [transactions]="filteredTransactions()" (closed)="closeExportModal()" />
+    }
   `,
 })
 export class TransactionsComponent implements OnInit {
@@ -219,6 +224,7 @@ export class TransactionsComponent implements OnInit {
   protected readonly selectedAudit = signal<'all' | 'regular' | 'anomaly'>('all');
   protected readonly sortField = signal<'occurredAt' | 'amount'>('occurredAt');
   protected readonly sortDir = signal<'desc' | 'asc'>('desc');
+  protected readonly isExportModalOpen = signal<boolean>(false);
 
   protected readonly hasActiveFilters = computed(
     () =>
@@ -332,33 +338,14 @@ export class TransactionsComponent implements OnInit {
     }
   }
 
-  protected exportCsv(): void {
-    const rows = this.filteredTransactions();
-    if (rows.length === 0) {
+  protected openExportModal(): void {
+    if (this.filteredTransactions().length === 0) {
       return;
     }
+    this.isExportModalOpen.set(true);
+  }
 
-    const escapeCsv = (value: string): string => `"${value.replace(/"/g, '""')}"`;
-    const header = ['Data', 'Descrição', 'Centro de Custo', 'Tipo', 'Valor', 'Auditoria', 'Motivo'];
-    const lines = rows.map((tx) =>
-      [
-        tx.occurredAt,
-        escapeCsv(tx.description),
-        escapeCsv(tx.costCenterName),
-        tx.transactionType === 'IN' ? 'Entrada' : 'Saída',
-        tx.amount.toFixed(2).replace('.', ','),
-        tx.hasAnomaly ? 'Ocorrência' : 'Regular',
-        escapeCsv(tx.anomalyReason ?? ''),
-      ].join(';'),
-    );
-
-    const csvContent = '\uFEFF' + [header.join(';'), ...lines].join('\r\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `krimata-lancamentos-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+  protected closeExportModal(): void {
+    this.isExportModalOpen.set(false);
   }
 }
