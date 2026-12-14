@@ -39,5 +39,6 @@ describe('AppComponent', () => {
       'Auditoria',
       'Importação',
     ]);
+    expect(compiled.querySelector('nav.tab-bar .tab-indicator')).toBeTruthy();
   });
 });

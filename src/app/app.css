@@ -11,6 +11,7 @@
   z-index: 20;
   background: #ffffff;
   border-bottom: 1px solid var(--border);
+  view-transition-name: app-header;
 }
 
 .header-inner {
@@ -66,6 +67,7 @@
 }
 
 .tab-bar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 1.5rem;
@@ -88,17 +90,45 @@
   color: var(--text-secondary);
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.12s ease, border-color 0.12s ease;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease;
 }
 
-.tab-link:hover {
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .tab-link:hover {
+    color: var(--text);
+  }
 }
 
 .tab-link.active {
   color: var(--primary);
   font-weight: 600;
   border-bottom-color: var(--primary);
+}
+
+.tab-bar.has-indicator .tab-link.active {
+  border-bottom-color: transparent;
+}
+
+.tab-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 2px;
+  background: var(--primary);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tab-indicator.ready {
+  opacity: 1;
+}
+
+.tab-indicator.animated {
+  transition: transform 240ms var(--ease-in-out);
 }
 
 .tab-badge {
@@ -114,12 +144,28 @@
   font-size: 0.72rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+@starting-style {
+  .tab-badge {
+    opacity: 0;
+    transform: scale(0.85);
+  }
 }
 
 .tab-badge-warn {
   background: var(--warning-bg);
   color: var(--warning);
   border: 1px solid var(--warning-border);
+}
+
+.refresh-icon.is-spinning {
+  animation: spin 0.75s linear infinite;
 }
 
 .workspace-main {
@@ -130,6 +176,23 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  view-transition-name: route-content;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-indicator.animated {
+    transition: none;
+  }
+
+  .tab-badge {
+    transition: opacity 150ms ease;
+  }
+
+  @starting-style {
+    .tab-badge {
+      transform: none;
+    }
+  }
 }
 
 @media (max-width: 720px) {

@@ -115,7 +115,8 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
                     class="progress-fill"
                     [class.progress-near]="status === 'near'"
                     [class.progress-over]="status === 'over'"
-                    [style.width.%]="clampedPercent(pct)"
+                    [style.--progress]="clampedPercent(pct) / 100"
+                    [style.transition-delay.ms]="staggerDelay($index)"
                   ></div>
                 </div>
               </div>
@@ -205,6 +206,10 @@ export class DashboardComponent implements OnInit {
 
   protected clampedPercent(pct: number): number {
     return Math.min(100, Math.max(0, pct));
+  }
+
+  protected staggerDelay(index: number): number {
+    return Math.min(index * 35, 175);
   }
 
   protected budgetStatus(pct: number): 'ok' | 'near' | 'over' {

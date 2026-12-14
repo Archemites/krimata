@@ -9,7 +9,6 @@
 .config-group-head{display:flex;align-items:center;justify-content:space-between}
 .config-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
 .link-btn{border:0;background:transparent;padding:0;font:inherit;font-size:.76rem;font-weight:600;color:var(--primary);cursor:pointer}
-.link-btn:hover{text-decoration:underline}
 .theme-options{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
 .theme-btn{display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.45rem .35rem;border-radius:4px;border:1px solid var(--border-strong);background:var(--surface);font:inherit;font-size:.76rem;font-weight:500;color:var(--text-secondary);cursor:pointer}
 .theme-btn.active{border-color:var(--primary);background:var(--primary-soft);color:var(--text);font-weight:600}
@@ -40,4 +39,5 @@
 .modal-footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem 1.25rem;border-top:1px solid var(--border);background:var(--surface)}
 .footer-note{font-size:.78rem;color:var(--text-muted)}
 .footer-actions{display:flex;align-items:center;gap:.55rem}
+@media (hover:hover) and (pointer:fine){.link-btn:hover{text-decoration:underline}.theme-btn:hover:not(.active){border-color:#9ca3af}.sheet-tab:hover:not(.active){background:#eef2f6;color:var(--text)}}
 @media (max-width:860px){.modal-body{grid-template-columns:1fr;overflow-y:auto}.config-sidebar{border-right:none;border-bottom:1px solid var(--border)}}

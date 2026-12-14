@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { Transaction } from '../../core/models/ledger.models';
 import {
   DEFAULT_EXPORT_CONFIG,
@@ -21,6 +21,7 @@ const MAX_PREVIEW_ROWS = 50;
   template: `
     <div
       class="modal-backdrop"
+      [class.closing]="isClosing()"
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-modal-title"
@@ -128,7 +129,11 @@ const MAX_PREVIEW_ROWS = 50;
             </div>
 
             <div class="sheet-scroll">
-              <table class="sheet-table">
+              <table
+                class="sheet-table"
+                [class.sheet-slide-forward]="sheetSlideDir() === 'forward'"
+                [class.sheet-slide-backward]="sheetSlideDir() === 'backward'"
+              >
                 <thead>
                   <tr class="col-letters">
                     <th aria-hidden="true"></th>
@@ -302,9 +307,24 @@ const MAX_PREVIEW_ROWS = 50;
 })
 export class ExportModalComponent {
   private readonly exportService = inject(ExportService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly transactions = input.required<Transaction[]>();
   readonly closed = output<void>();
+
+  private closeTimer: ReturnType<typeof setTimeout> | null = null;
+  private sheetSlideTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.closeTimer !== null) {
+        clearTimeout(this.closeTimer);
+      }
+      if (this.sheetSlideTimer !== null) {
+        clearTimeout(this.sheetSlideTimer);
+      }
+    });
+  }
 
   protected readonly allColumns = EXPORT_COLUMNS;
   protected readonly themeList = Object.values(EXPORT_THEMES);
@@ -324,6 +344,8 @@ export class ExportModalComponent {
   protected readonly activeSheetIndex = signal<number>(0);
   protected readonly isExportingXlsx = signal<boolean>(false);
   protected readonly exportError = signal<string | null>(null);
+  protected readonly isClosing = signal<boolean>(false);
+  protected readonly sheetSlideDir = signal<'forward' | 'backward' | null>(null);
 
   protected readonly exportConfig = computed<ExportConfig>(() => ({
     themeColor: this.themeColor(),
@@ -425,7 +447,32 @@ export class ExportModalComponent {
   }
 
   protected selectSheet(index: number): void {
+    const current = this.safeActiveSheetIndex();
+    if (index === current) {
+      return;
+    }
+
+    const dir: 'forward' | 'backward' = index > current ? 'forward' : 'backward';
+    if (this.sheetSlideTimer !== null) {
+      clearTimeout(this.sheetSlideTimer);
+    }
+
+    this.sheetSlideDir.set(null);
     this.activeSheetIndex.set(index);
+
+    const applySlide = () => {
+      this.sheetSlideDir.set(dir);
+      this.sheetSlideTimer = setTimeout(() => {
+        this.sheetSlideDir.set(null);
+        this.sheetSlideTimer = null;
+      }, 200);
+    };
+
+    if (typeof requestAnimationFrame !== 'undefined') {
+      requestAnimationFrame(applySlide);
+    } else {
+      applySlide();
+    }
   }
 
   protected columnLetter(colNumber: number): string {
@@ -443,7 +490,25 @@ export class ExportModalComponent {
   }
 
   protected close(): void {
-    this.closed.emit();
+    if (this.isClosing()) {
+      return;
+    }
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      this.closed.emit();
+      return;
+    }
+
+    this.isClosing.set(true);
+    this.closeTimer = setTimeout(() => {
+      this.closeTimer = null;
+      this.closed.emit();
+    }, 180);
   }
 
   protected downloadCsv(): void {

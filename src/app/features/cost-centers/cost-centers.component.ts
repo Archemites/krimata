@@ -114,7 +114,8 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
                         class="progress-fill"
                         [class.progress-near]="row.status === 'near'"
                         [class.progress-over]="row.status === 'over'"
-                        [style.width.%]="row.clampedPct"
+                        [style.--progress]="row.clampedPct / 100"
+                        [style.transition-delay.ms]="staggerDelay($index)"
                       ></div>
                     </div>
                     <span class="exec-pct">{{ row.pct | number: '1.0-1' }}%</span>
@@ -211,5 +212,9 @@ export class CostCentersComponent implements OnInit {
 
   ngOnInit(): void {
     void this.api.ensureDashboardLoaded();
+  }
+
+  protected staggerDelay(index: number): number {
+    return Math.min(index * 35, 175);
   }
 }

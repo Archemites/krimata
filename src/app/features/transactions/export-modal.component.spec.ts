@@ -141,4 +141,25 @@ describe('ExportModalComponent', () => {
     expect(xlsxSpy).toHaveBeenCalledTimes(1);
     expect(xlsxSpy.mock.calls[0][0]).toEqual(TEST_TRANSACTIONS);
   });
+
+  it('applies closing state and emits closed after exit transition', async () => {
+    vi.useFakeTimers();
+    try {
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
+
+      const el = fixture.nativeElement as HTMLElement;
+      const closeBtn = el.querySelector('button[aria-label="Fechar modal de exportação"]') as HTMLButtonElement;
+      closeBtn.click();
+      fixture.detectChanges();
+
+      expect(el.querySelector('.modal-backdrop')?.classList.contains('closing')).toBe(true);
+      expect(closedSpy).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -109,7 +109,21 @@ import { ExportModalComponent } from './export-modal.component';
                 <button type="button" class="sort-btn" (click)="toggleSort('occurredAt')">
                   Data
                   @if (sortField() === 'occurredAt') {
-                    <span>{{ sortDir() === 'desc' ? '↓' : '↑' }}</span>
+                    <span class="sort-icon" [class.sort-asc]="sortDir() === 'asc'" aria-hidden="true">
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M12 5v14" />
+                        <path d="m19 12-7 7-7-7" />
+                      </svg>
+                    </span>
                   }
                 </button>
               </th>
@@ -120,7 +134,21 @@ import { ExportModalComponent } from './export-modal.component';
                 <button type="button" class="sort-btn" (click)="toggleSort('amount')">
                   Valor
                   @if (sortField() === 'amount') {
-                    <span>{{ sortDir() === 'desc' ? '↓' : '↑' }}</span>
+                    <span class="sort-icon" [class.sort-asc]="sortDir() === 'asc'" aria-hidden="true">
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M12 5v14" />
+                        <path d="m19 12-7 7-7-7" />
+                      </svg>
+                    </span>
                   }
                 </button>
               </th>

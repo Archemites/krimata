@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { TransactionType } from '../../core/models/ledger.models';
 import { LedgerApiService } from '../../core/services/ledger-api.service';
 
@@ -8,7 +8,7 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
   standalone: true,
   imports: [CurrencyPipe],
   template: `
-    <section class="step-block" aria-label="Etapa 2: Conferência pré-lançamento">
+    <section class="step-block step-block-enter" aria-label="Etapa 2: Conferência pré-lançamento">
       <div class="step-header">
         <div>
           <div class="step-title-row">
@@ -58,7 +58,12 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
           </thead>
           <tbody>
             @for (item of api.reviewItems(); track item.localId) {
-              <tr [class.row-anomaly]="item.hasAnomaly">
+              <tr
+                class="review-row-enter"
+                [class.row-anomaly]="item.hasAnomaly"
+                [class.row-removing]="isRemoving(item.localId)"
+                [style.animation-delay.ms]="rowEnterDelay($index)"
+              >
                 <td class="tabular muted-text">{{ item.occurredAt }}</td>
 
                 <td class="cell-description">
@@ -155,6 +160,18 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
 })
 export class ReviewTableComponent {
   protected readonly api = inject(LedgerApiService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly removingIds = signal<Set<string>>(new Set());
+  private readonly removeTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      for (const timer of this.removeTimers.values()) {
+        clearTimeout(timer);
+      }
+      this.removeTimers.clear();
+    });
+  }
 
   protected readonly batchMetrics = computed(() => {
     const items = this.api.reviewItems();
@@ -222,8 +239,46 @@ export class ReviewTableComponent {
     }
   }
 
+  protected rowEnterDelay(index: number): number {
+    return Math.min(index * 30, 210);
+  }
+
+  protected isRemoving(localId: string): boolean {
+    return this.removingIds().has(localId);
+  }
+
   protected removeRow(localId: string): void {
-    this.api.removeReviewItem(localId);
+    if (this.removingIds().has(localId)) {
+      return;
+    }
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      this.api.removeReviewItem(localId);
+      return;
+    }
+
+    this.removingIds.update((set) => {
+      const next = new Set(set);
+      next.add(localId);
+      return next;
+    });
+
+    const timer = setTimeout(() => {
+      this.removeTimers.delete(localId);
+      this.removingIds.update((set) => {
+        const next = new Set(set);
+        next.delete(localId);
+        return next;
+      });
+      this.api.removeReviewItem(localId);
+    }, 180);
+
+    this.removeTimers.set(localId, timer);
   }
 
   protected approveAndSave(): void {

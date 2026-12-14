@@ -15,6 +15,8 @@
         [disabled]="api.isLoadingDashboard()"
       >
         <svg
+          class="refresh-icon"
+          [class.is-spinning]="api.isLoadingDashboard()"
           width="14"
           height="14"
           viewBox="0 0 24 24"
@@ -37,7 +39,12 @@
     </div>
 
     <div class="header-inner">
-      <nav class="tab-bar" aria-label="Navegação principal">
+      <nav
+        #tabBar
+        class="tab-bar"
+        [class.has-indicator]="indicatorReady()"
+        aria-label="Navegação principal"
+      >
         <a routerLink="/visao-geral" routerLinkActive="active" class="tab-link">Visão Geral</a>
         <a routerLink="/lancamentos" routerLinkActive="active" class="tab-link">Lançamentos</a>
         <a routerLink="/centros-de-custo" routerLinkActive="active" class="tab-link">
@@ -55,11 +62,18 @@
             <span class="tab-badge">{{ api.reviewItems().length }}</span>
           }
         </a>
+        <span
+          class="tab-indicator"
+          [class.ready]="indicatorReady()"
+          [class.animated]="indicatorAnimated()"
+          [style.transform]="indicatorTransform()"
+          aria-hidden="true"
+        ></span>
       </nav>
     </div>
   </header>
 
-  <main class="workspace-main">
+  <main class="workspace-main" [attr.data-fallback-slide]="fallbackSlideDir()">
     <router-outlet />
   </main>
 </div>
