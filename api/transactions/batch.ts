@@ -1,5 +1,5 @@
-import { getSql } from '../_db.js';
-import { BatchTransactionsRequestSchema } from '../_schemas.js';
+import { getSql } from '../_lib/db.js';
+import { BatchTransactionsRequestSchema } from '../_lib/schemas.js';
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -17,48 +17,39 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const sql = getSql();
-    const inserted: unknown[] = [];
+    const { items } = parsed.data;
 
-    for (const item of parsed.data.items) {
-      const [row] = await sql`
-        INSERT INTO transactions (
-          description,
-          amount,
-          transaction_type,
-          cost_center,
-          occurred_at,
-          has_anomaly,
-          anomaly_reason
-        )
-        VALUES (
-          ${item.description},
-          ${item.amount},
-          ${item.transaction_type},
-          ${item.cost_center},
-          ${item.occurred_at}::date,
-          ${item.has_anomaly},
-          ${item.anomaly_reason ?? null}
-        )
-        RETURNING
-          id::int,
-          description,
-          amount::float8,
-          transaction_type,
-          cost_center,
-          to_char(occurred_at, 'YYYY-MM-DD') AS occurred_at,
-          has_anomaly,
-          anomaly_reason,
-          created_at
-      `;
-      if (row) {
-        inserted.push(row);
-      }
-    }
+    const results = await sql.transaction(
+      items.map(
+        (item) => sql`
+          INSERT INTO transactions (
+            cost_center_id,
+            description,
+            amount,
+            transaction_type,
+            occurred_at,
+            has_anomaly,
+            anomaly_reason,
+            status
+          )
+          VALUES (
+            ${item.suggestedCostCenterId},
+            ${item.description},
+            ${item.amount},
+            ${item.transactionType},
+            ${item.occurredAt}::date,
+            ${item.hasAnomaly},
+            ${item.anomalyReason ?? null},
+            'APPROVED'
+          )
+          RETURNING id::int
+        `,
+      ),
+    );
 
     return Response.json(
       {
-        insertedCount: inserted.length,
-        transactions: inserted,
+        insertedCount: results.length,
       },
       { status: 201 },
     );

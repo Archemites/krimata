@@ -4,6 +4,10 @@
   "outputDirectory": "dist/ledgerops-ai/browser",
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
