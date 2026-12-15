@@ -1297,6 +1297,273 @@ html[data-nav-direction='backward']::view-transition-new(route-content) {
   transform: scale(0.96);
 }
 
+/* ==========================================================================
+   Spreadsheet Upload & Preview (Importação)
+   ========================================================================== */
+
+.mode-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  align-self: flex-start;
+}
+
+.mode-tab {
+  padding: 0.4rem 0.85rem;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform var(--duration-press) var(--ease-out);
+}
+
+.mode-tab.active {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.mode-tab:active {
+  transform: scale(0.97);
+}
+
+.upload-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 2.25rem 1.5rem;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface-subtle);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.upload-dropzone:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.14);
+}
+
+.upload-dropzone.is-dragover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  transform: scale(1.005);
+}
+
+.upload-dropzone.is-parsing {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.upload-dropzone-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--primary);
+  margin-bottom: 0.25rem;
+}
+
+.upload-dropzone-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.upload-dropzone-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.spreadsheet-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.spreadsheet-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.spreadsheet-file-info {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.spreadsheet-filename {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.spreadsheet-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.spreadsheet-card .sheet-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-subtle);
+  overflow-x: auto;
+}
+
+.spreadsheet-card .sheet-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.spreadsheet-card .sheet-tab.active {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.spreadsheet-card .sheet-tab-count {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.spreadsheet-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.spreadsheet-controls .check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.83rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.spreadsheet-controls .check-row input {
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.col-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.col-chip {
+  padding: 0.24rem 0.6rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.77rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform var(--duration-press) var(--ease-out);
+}
+
+.col-chip.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.col-chip:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.col-chip:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.preview-table-caption {
+  font-size: 0.77rem;
+  color: var(--text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mode-tab:hover:not(.active) {
+    color: var(--text);
+  }
+
+  .upload-dropzone:hover:not(.is-parsing) {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .col-chip:hover:not(:disabled):not(.active) {
+    border-color: #9ca3af;
+    color: var(--text);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-nav-direction]::view-transition-old(route-content),
   ::view-transition-old(route-content) {
@@ -1346,7 +1613,13 @@ html[data-nav-direction='backward']::view-transition-new(route-content) {
   }
 
   .theme-btn:active,
-  .sheet-tab:active {
+  .sheet-tab:active,
+  .mode-tab:active,
+  .col-chip:active:not(:disabled) {
+    transform: none;
+  }
+
+  .upload-dropzone.is-dragover {
     transform: none;
   }
 

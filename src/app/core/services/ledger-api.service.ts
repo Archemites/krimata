@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   AnalysisMeta,
   AnalyzeResponseSchema,
+  AnalyzeSourceMetadata,
   AnalyzedItem,
   BatchTransactionsResponseSchema,
   CostCenter,
@@ -14,6 +15,7 @@ import {
   ReviewDraftItem,
   Transaction,
 } from '../models/ledger.models';
+import { ParsedSpreadsheet } from './spreadsheet-parser.service';
 
 const EMPTY_SUMMARY: DashboardSummary = {
   totalIn: 0,
@@ -33,6 +35,7 @@ export class LedgerApiService {
   private readonly _recentTransactions = signal<Transaction[]>([]);
 
   private readonly _rawText = signal<string>('');
+  private readonly _uploadedSpreadsheet = signal<ParsedSpreadsheet | null>(null);
   private readonly _reviewItems = signal<ReviewDraftItem[]>([]);
   private readonly _analysisMeta = signal<AnalysisMeta | null>(null);
 
@@ -53,6 +56,7 @@ export class LedgerApiService {
   });
 
   readonly rawText = this._rawText.asReadonly();
+  readonly uploadedSpreadsheet = this._uploadedSpreadsheet.asReadonly();
   readonly reviewItems = this._reviewItems.asReadonly();
   readonly hasReviewItems = computed(() => this._reviewItems().length > 0);
   readonly reviewAnomalyCount = computed(
@@ -83,6 +87,16 @@ export class LedgerApiService {
 
   clearRawText(): void {
     this._rawText.set('');
+    this.clearMessages();
+  }
+
+  setUploadedSpreadsheet(spreadsheet: ParsedSpreadsheet | null): void {
+    this._uploadedSpreadsheet.set(spreadsheet);
+    this.clearMessages();
+  }
+
+  clearUploadedSpreadsheet(): void {
+    this._uploadedSpreadsheet.set(null);
     this.clearMessages();
   }
 
@@ -124,12 +138,36 @@ export class LedgerApiService {
       this._rawText.set(rawTextOverride);
     }
 
+    await this.executeAnalysis(text);
+  }
+
+  async analyzeSpreadsheet(
+    serializedText: string,
+    source: AnalyzeSourceMetadata,
+  ): Promise<void> {
+    const text = serializedText.trim();
+    if (text.length < 5) {
+      this._errorMessage.set(
+        'A planilha selecionada não possui dados suficientes para análise com IA.',
+      );
+      this._successMessage.set(null);
+      return;
+    }
+
+    await this.executeAnalysis(text, source);
+  }
+
+  private async executeAnalysis(
+    text: string,
+    source?: AnalyzeSourceMetadata,
+  ): Promise<void> {
     this._isAnalyzing.set(true);
     this.clearMessages();
 
     try {
+      const payload = source ? { rawText: text, source } : { rawText: text };
       const response = await firstValueFrom(
-        this.http.post<unknown>('/api/analyze', { rawText: text }),
+        this.http.post<unknown>('/api/analyze', payload),
       );
       const parsed = AnalyzeResponseSchema.parse(response);
 
@@ -147,7 +185,11 @@ export class LedgerApiService {
       });
 
       if (drafts.length === 0) {
-        this._errorMessage.set('Nenhum lançamento financeiro foi identificado no texto informado.');
+        this._errorMessage.set(
+          source
+            ? 'Nenhum lançamento financeiro foi identificado na planilha informada.'
+            : 'Nenhum lançamento financeiro foi identificado no texto informado.',
+        );
       } else {
         this._successMessage.set(
           `${drafts.length} lançamento(s) extraído(s) para conferência pré-lançamento.`,
@@ -224,6 +266,7 @@ export class LedgerApiService {
       this._reviewItems.set([]);
       this._analysisMeta.set(null);
       this._rawText.set('');
+      this._uploadedSpreadsheet.set(null);
       this._successMessage.set(
         `${parsed.insertedCount} lançamento(s) aprovado(s) e salvo(s) no banco com sucesso.`,
       );

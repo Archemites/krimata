@@ -67,6 +67,12 @@ export type Transaction = z.infer<typeof TransactionSchema>;
 export type DashboardResponse = z.infer<typeof DashboardResponseSchema>;
 export type BatchTransactionsResponse = z.infer<typeof BatchTransactionsResponseSchema>;
 
+export interface AnalyzeSourceMetadata {
+  fileName: string;
+  sheetName?: string;
+  rowCount?: number;
+}
+
 export interface ReviewDraftItem extends AnalyzedItem {
   localId: string;
 }

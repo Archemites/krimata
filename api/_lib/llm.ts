@@ -1,8 +1,13 @@
 import { z } from 'zod';
-import { AnalyzedItem, AnalyzedItemSchema, CostCenterOption } from './schemas.js';
+import {
+  AnalyzeSourceMetadata,
+  AnalyzedItem,
+  AnalyzedItemSchema,
+  CostCenterOption,
+} from './schemas.js';
 
 const AnalyzedItemsArraySchema = z.array(AnalyzedItemSchema).min(1);
-const LLM_FETCH_TIMEOUT_MS = 25_000;
+const LLM_FETCH_TIMEOUT_MS = 45_000;
 
 export interface AnalyzeLlmResult {
   items: AnalyzedItem[];
@@ -20,27 +25,39 @@ function buildSystemPrompt(costCenters: CostCenterOption[]): string {
       : '- id: null, name: "Operações & Logística"';
 
   return `Você é o KrimataOps AI, um auditor e copiloto especialista em triagem financeira e operacional.
-Analise o texto livre, extrato ou linhas CSV enviadas pelo usuário e extraia cada lançamento financeiro em JSON estrito.
+Analise o texto livre, extrato, linhas CSV ou tabela de planilha enviada pelo usuário e extraia cada lançamento financeiro em JSON estrito.
 
 Centros de custo disponíveis no banco de dados:
 ${costCenterList}
 
 Regras obrigatórias:
 1. Retorne APENAS um JSON válido no formato {"items": [...]} (ou um array JSON [...]), sem markdown e sem texto explicativo.
-2. Normalize valores monetários brasileiros (ex.: "R$ 1.250,90" -> 1250.90). O campo "amount" deve ser um número positivo (> 0).
-3. Cada objeto deve ter exatamente as chaves:
+2. Quando o conteúdo vier de planilha ou tabela (colunas separadas por "|", ";", "," ou tabulação):
+   - Use a linha de cabeçalho (se houver) para interpretar corretamente cada coluna (data, descrição/histórico, tipo, valor, crédito/débito, centro de custo, observações).
+   - Ignore linhas de cabeçalho, linhas em branco e linhas de resumo/totalização (ex.: "Total", "Subtotal", "Saldo anterior", "Saldo final").
+   - Considere colunas ou indicadores de tipo como "Entrada"/"Saída", "Crédito"/"Débito", "IN"/"OUT" e sinais negativos (ex.: "-1450.00" ou "(1.450,00)" como "OUT").
+3. Normalize valores monetários brasileiros e internacionais (ex.: "R$ 1.250,90" -> 1250.90; "1450.00" -> 1450.00). O campo "amount" deve ser um número positivo (> 0).
+4. Cada objeto deve ter exatamente as chaves:
    - "description": string (descrição limpa e objetiva do lançamento, máximo 255 caracteres)
    - "amount": number (valor numérico positivo)
-   - "transactionType": "IN" | "OUT" ("IN" para entradas/receitas/recebimentos, "OUT" para saídas/despesas/pagamentos)
+   - "transactionType": "IN" | "OUT" ("IN" para entradas/receitas/recebimentos/créditos, "OUT" para saídas/despesas/pagamentos/débitos)
    - "suggestedCostCenterId": number | null (ID exato do centro de custo escolhido acima)
    - "suggestedCostCenterName": string (nome EXATO de um dos centros de custo listados acima)
-   - "occurredAt": string no formato "YYYY-MM-DD" (se não houver data explícita, use "${today}")
+   - "occurredAt": string no formato "YYYY-MM-DD" (converta datas "DD/MM/YYYY" para "YYYY-MM-DD"; se não houver data explícita, use "${today}")
    - "hasAnomaly": boolean
    - "anomalyReason": string | null (em português se hasAnomaly=true, caso contrário null)
-4. Marque "hasAnomaly": true e preencha "anomalyReason" em português quando detectar:
+5. Marque "hasAnomaly": true e preencha "anomalyReason" em português quando detectar:
    (a) Duplicidade no lote (mesma descrição e valor repetidos);
    (b) Descrição vaga ou genérica (ex.: "PIX diverso", "Despesa geral", "Pagamento avulso", "PIX sem descrição");
    (c) Valor muito discrepante ou suspeito frente ao padrão operacional.`;
+}
+
+function formatLlmInput(rawText: string, source?: AnalyzeSourceMetadata): string {
+  if (!source) {
+    return rawText;
+  }
+  const sheetPart = source.sheetName ? ` (aba "${source.sheetName}")` : '';
+  return `Fonte: planilha "${source.fileName}"${sheetPart}\n\n${rawText}`;
 }
 
 function extractJsonPayload(raw: string): unknown {
@@ -94,6 +111,7 @@ function reconcileCostCenters(
 async function callGemini(
   rawText: string,
   costCenters: CostCenterOption[],
+  source?: AnalyzeSourceMetadata,
 ): Promise<{ items: AnalyzedItem[]; model: string }> {
   const apiKey = process.env['GEMINI_API_KEY'] || process.env['GOOGLE_API_KEY'];
   if (!apiKey) {
@@ -107,6 +125,7 @@ async function callGemini(
       : [preferredModel, 'gemini-3.5-flash-lite'];
 
   let lastError: Error | null = null;
+  const promptInput = formatLlmInput(rawText, source);
 
   for (const model of candidateModels) {
     const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
@@ -120,7 +139,7 @@ async function callGemini(
       body: JSON.stringify({
         model,
         system_instruction: buildSystemPrompt(costCenters),
-        input: rawText,
+        input: promptInput,
         store: false,
         response_format: {
           type: 'text',
@@ -195,6 +214,7 @@ async function callGemini(
 async function callAnthropic(
   rawText: string,
   costCenters: CostCenterOption[],
+  source?: AnalyzeSourceMetadata,
 ): Promise<{ items: AnalyzedItem[]; model: string }> {
   const apiKey = process.env['ANTHROPIC_API_KEY'];
   if (!apiKey) {
@@ -212,10 +232,10 @@ async function callAnthropic(
     },
     body: JSON.stringify({
       model,
-      max_tokens: 2048,
+      max_tokens: 8192,
       temperature: 0.1,
       system: buildSystemPrompt(costCenters),
-      messages: [{ role: 'user', content: rawText }],
+      messages: [{ role: 'user', content: formatLlmInput(rawText, source) }],
     }),
   });
 
@@ -236,6 +256,7 @@ async function callAnthropic(
 async function callOpenAI(
   rawText: string,
   costCenters: CostCenterOption[],
+  source?: AnalyzeSourceMetadata,
 ): Promise<{ items: AnalyzedItem[]; model: string }> {
   const apiKey = process.env['OPENAI_API_KEY'];
   if (!apiKey) {
@@ -256,7 +277,7 @@ async function callOpenAI(
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: buildSystemPrompt(costCenters) },
-        { role: 'user', content: rawText },
+        { role: 'user', content: formatLlmInput(rawText, source) },
       ],
     }),
   });
@@ -352,48 +373,265 @@ function isVagueDescription(description: string): boolean {
   );
 }
 
+interface TabularHeaderMap {
+  delimiter: string;
+  dateIdx: number;
+  descIdx: number;
+  amountIdx: number;
+  creditIdx: number;
+  debitIdx: number;
+  typeIdx: number;
+  costCenterIdx: number;
+}
+
+const SUMMARY_ROW_REGEX =
+  /^["']?(total|subtotal|saldo(\s+(anterior|final|atual|inicial))?)["']?(\s|$|[,;|\t])/i;
+
+function normalizeHeaderToken(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/["']/g, '')
+    .trim();
+}
+
+function splitDelimitedRow(line: string, delimiter: string): string[] {
+  return line.split(delimiter).map((cell) => cell.replace(/^["']|["']$/g, '').trim());
+}
+
+function detectTabularHeader(firstLine: string): TabularHeaderMap | null {
+  const delimiters = ['|', ';', '\t', ','];
+  for (const delimiter of delimiters) {
+    if (!firstLine.includes(delimiter)) continue;
+    const cells = splitDelimitedRow(firstLine, delimiter);
+    if (cells.length < 2) continue;
+
+    let dateIdx = -1;
+    let descIdx = -1;
+    let amountIdx = -1;
+    let creditIdx = -1;
+    let debitIdx = -1;
+    let typeIdx = -1;
+    let costCenterIdx = -1;
+    let matchedKeywords = 0;
+
+    cells.forEach((cell, idx) => {
+      const token = normalizeHeaderToken(cell);
+      if (!token) return;
+      if (dateIdx === -1 && /\b(data|date|dt|competencia|vencimento|ocorr)\b/.test(token)) {
+        dateIdx = idx;
+        matchedKeywords += 1;
+      } else if (
+        descIdx === -1 &&
+        /\b(descri|historico|hist|lancamento|memorando|titulo|nome|detalhe|item|observ)\b/.test(token)
+      ) {
+        descIdx = idx;
+        matchedKeywords += 1;
+      } else if (
+        creditIdx === -1 &&
+        /\b(credito|entrada|receita|recebido)\b/.test(token)
+      ) {
+        creditIdx = idx;
+        matchedKeywords += 1;
+      } else if (
+        debitIdx === -1 &&
+        /\b(debito|saida|despesa|pago|pagamento)\b/.test(token)
+      ) {
+        debitIdx = idx;
+        matchedKeywords += 1;
+      } else if (
+        amountIdx === -1 &&
+        /\b(valor|amount|montante|total|quantia|preco)\b/.test(token)
+      ) {
+        amountIdx = idx;
+        matchedKeywords += 1;
+      } else if (typeIdx === -1 && /\b(tipo|type|natureza|moviment|dc)\b/.test(token)) {
+        typeIdx = idx;
+        matchedKeywords += 1;
+      } else if (
+        costCenterIdx === -1 &&
+        /\b(centro|custo|categoria|departamento|area|setor)\b/.test(token)
+      ) {
+        costCenterIdx = idx;
+        matchedKeywords += 1;
+      }
+    });
+
+    if (matchedKeywords >= 2) {
+      return {
+        delimiter,
+        dateIdx,
+        descIdx,
+        amountIdx,
+        creditIdx,
+        debitIdx,
+        typeIdx,
+        costCenterIdx,
+      };
+    }
+  }
+  return null;
+}
+
+function parseSignedAmount(rawCell: string): { value: number; isNegative: boolean } {
+  const trimmed = rawCell.trim();
+  const isParenNegative = /^\(.*\)$/.test(trimmed);
+  const isMinus = trimmed.startsWith('-') || /^R\$\s*-/i.test(trimmed);
+  const cleaned = trimmed.replace(/[()]/g, '');
+  return {
+    value: parseAmount(cleaned),
+    isNegative: isParenNegative || isMinus,
+  };
+}
+
 function fallbackParseTransactions(
   rawText: string,
   costCenters: CostCenterOption[],
 ): AnalyzedItem[] {
   const today = new Date().toISOString().slice(0, 10);
-  const lines = rawText
+  const nonEmptyLines = rawText
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter((l) => l.length > 0)
-    .filter((l) => !/^(data|date)[,;|\t]/i.test(l));
+    .filter((l) => l.length > 0);
 
-  const parsedLines = lines.map((line) => {
-    const occurredAt = parseDate(line, today);
-    const amount = parseAmount(line);
-    const isIncome =
-      /(^|\s)\+|receita|recebimento|pix recebido|fatura paga|cliente|venda|entrada/i.test(line) &&
-      !/estorno|reembolso de despesa/i.test(line);
-    const transactionType: 'IN' | 'OUT' = isIncome ? 'IN' : 'OUT';
+  const headerMap = nonEmptyLines.length > 0 ? detectTabularHeader(nonEmptyLines[0]) : null;
+  const dataLines = headerMap
+    ? nonEmptyLines.slice(1)
+    : nonEmptyLines.filter((l) => !/^(data|date)[,;|\t]/i.test(l));
 
-    const cleanDesc =
-      line
-        .replace(/\b\d{4}-\d{2}-\d{2}\b/g, '')
-        .replace(/\b\d{2}\/\d{2}\/\d{4}\b/g, '')
-        .replace(/[+-]?\s*R\$\s*[\d.,]+/gi, '')
-        .replace(/[-+]?\s*\b\d{1,3}(?:\.\d{3})*(?:,\d{2})\b/g, '')
-        .replace(/[,;|]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim() || 'Lançamento operacional';
+  const parsedLines = dataLines
+    .filter((line) => !SUMMARY_ROW_REGEX.test(line))
+    .map((line) => {
+      if (headerMap) {
+        const cells = splitDelimitedRow(line, headerMap.delimiter);
+        const rawDesc =
+          (headerMap.descIdx >= 0 ? cells[headerMap.descIdx] : '') ||
+          cells.find(
+            (c, i) =>
+              i !== headerMap.dateIdx &&
+              i !== headerMap.amountIdx &&
+              i !== headerMap.creditIdx &&
+              i !== headerMap.debitIdx &&
+              i !== headerMap.typeIdx &&
+              c.length > 0,
+          ) ||
+          'Lançamento operacional';
 
-    const matchedCc = matchCostCenter(cleanDesc, costCenters);
+        if (/^(total|subtotal|saldo(\s+(anterior|final|atual|inicial))?)$/i.test(rawDesc.trim())) {
+          return null;
+        }
 
-    return {
-      description: cleanDesc.slice(0, 255),
-      amount: amount > 0 ? amount : 1,
-      transactionType,
-      suggestedCostCenterId: costCenters.length > 0 ? matchedCc.id : null,
-      suggestedCostCenterName: matchedCc.name,
-      occurredAt,
-      hasAnomaly: false,
-      anomalyReason: null as string | null,
-    };
-  });
+        const dateCell = headerMap.dateIdx >= 0 ? (cells[headerMap.dateIdx] ?? '') : line;
+        const occurredAt = parseDate(dateCell, today);
+
+        let amount = 0;
+        let isNegative = false;
+        let explicitType: 'IN' | 'OUT' | null = null;
+
+        if (headerMap.creditIdx >= 0 || headerMap.debitIdx >= 0) {
+          const creditParsed =
+            headerMap.creditIdx >= 0
+              ? parseSignedAmount(cells[headerMap.creditIdx] ?? '')
+              : { value: 0, isNegative: false };
+          const debitParsed =
+            headerMap.debitIdx >= 0
+              ? parseSignedAmount(cells[headerMap.debitIdx] ?? '')
+              : { value: 0, isNegative: false };
+
+          if (creditParsed.value > 0) {
+            amount = creditParsed.value;
+            explicitType = 'IN';
+          } else if (debitParsed.value > 0) {
+            amount = debitParsed.value;
+            explicitType = 'OUT';
+          }
+        }
+
+        if (amount === 0 && headerMap.amountIdx >= 0) {
+          const amtParsed = parseSignedAmount(cells[headerMap.amountIdx] ?? '');
+          amount = amtParsed.value;
+          isNegative = amtParsed.isNegative;
+        } else if (amount === 0) {
+          const amtParsed = parseSignedAmount(line);
+          amount = amtParsed.value;
+          isNegative = amtParsed.isNegative;
+        }
+
+        if (!explicitType && headerMap.typeIdx >= 0) {
+          const typeToken = normalizeHeaderToken(cells[headerMap.typeIdx] ?? '');
+          if (/^(in|entrada|credito|receita|c)$/.test(typeToken) || typeToken.includes('entrada')) {
+            explicitType = 'IN';
+          } else if (
+            /^(out|saida|debito|despesa|d)$/.test(typeToken) ||
+            typeToken.includes('saida')
+          ) {
+            explicitType = 'OUT';
+          }
+        }
+
+        const isIncomeFromText =
+          /(^|\s)\+|receita|recebimento|pix recebido|fatura paga|cliente|venda|entrada/i.test(
+            rawDesc,
+          ) && !/estorno|reembolso de despesa/i.test(rawDesc);
+
+        const transactionType: 'IN' | 'OUT' =
+          explicitType ?? (isNegative ? 'OUT' : isIncomeFromText ? 'IN' : 'OUT');
+
+        const explicitCcCell =
+          headerMap.costCenterIdx >= 0 ? (cells[headerMap.costCenterIdx] ?? '').trim() : '';
+        const explicitCc = explicitCcCell
+          ? costCenters.find(
+              (cc) => cc.name.toLowerCase() === explicitCcCell.toLowerCase(),
+            )
+          : undefined;
+        const matchedCc = explicitCc ?? matchCostCenter(rawDesc, costCenters);
+
+        return {
+          description: rawDesc.slice(0, 255),
+          amount: amount > 0 ? amount : 1,
+          transactionType,
+          suggestedCostCenterId: costCenters.length > 0 ? matchedCc.id : null,
+          suggestedCostCenterName: matchedCc.name,
+          occurredAt,
+          hasAnomaly: false,
+          anomalyReason: null as string | null,
+        };
+      }
+
+      const occurredAt = parseDate(line, today);
+      const amount = parseAmount(line);
+      const hasNegativeSign = /(?:^|[\s|;])-(?:\s*R\$)?\s*\d/.test(line);
+      const isIncome =
+        !hasNegativeSign &&
+        /(^|\s)\+|receita|recebimento|pix recebido|fatura paga|cliente|venda|entrada/i.test(line) &&
+        !/estorno|reembolso de despesa/i.test(line);
+      const transactionType: 'IN' | 'OUT' = isIncome ? 'IN' : 'OUT';
+
+      const cleanDesc =
+        line
+          .replace(/\b\d{4}-\d{2}-\d{2}\b/g, '')
+          .replace(/\b\d{2}\/\d{2}\/\d{4}\b/g, '')
+          .replace(/[+-]?\s*R\$\s*[\d.,]+/gi, '')
+          .replace(/[-+]?\s*\b\d{1,3}(?:\.\d{3})*(?:,\d{2})\b/g, '')
+          .replace(/[,;|]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim() || 'Lançamento operacional';
+
+      const matchedCc = matchCostCenter(cleanDesc, costCenters);
+
+      return {
+        description: cleanDesc.slice(0, 255),
+        amount: amount > 0 ? amount : 1,
+        transactionType,
+        suggestedCostCenterId: costCenters.length > 0 ? matchedCc.id : null,
+        suggestedCostCenterName: matchedCc.name,
+        occurredAt,
+        hasAnomaly: false,
+        anomalyReason: null as string | null,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
 
   const outAmounts = parsedLines
     .filter((d) => d.transactionType === 'OUT' && d.amount > 0)
@@ -445,6 +683,7 @@ function fallbackParseTransactions(
 export async function analyzeTransactionsWithLlm(
   rawText: string,
   costCenters: CostCenterOption[],
+  source?: AnalyzeSourceMetadata,
 ): Promise<AnalyzeLlmResult> {
   const startedAt = Date.now();
   const preferred = (
@@ -458,15 +697,15 @@ export async function analyzeTransactionsWithLlm(
   > = {
     gemini: {
       enabled: () => Boolean(process.env['GEMINI_API_KEY'] || process.env['GOOGLE_API_KEY']),
-      run: () => callGemini(rawText, costCenters),
+      run: () => callGemini(rawText, costCenters, source),
     },
     anthropic: {
       enabled: () => Boolean(process.env['ANTHROPIC_API_KEY']),
-      run: () => callAnthropic(rawText, costCenters),
+      run: () => callAnthropic(rawText, costCenters, source),
     },
     openai: {
       enabled: () => Boolean(process.env['OPENAI_API_KEY']),
-      run: () => callOpenAI(rawText, costCenters),
+      run: () => callOpenAI(rawText, costCenters, source),
     },
   };
 

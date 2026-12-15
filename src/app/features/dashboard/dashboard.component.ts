@@ -18,7 +18,7 @@ import { LedgerApiService } from '../../core/services/ledger-api.service';
       </div>
 
       <div class="header-actions">
-        <a routerLink="/importacao" class="btn btn-primary">Importar Extrato</a>
+        <a routerLink="/importacao" class="btn btn-primary">Importar Planilha</a>
       </div>
     </section>
 

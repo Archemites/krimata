@@ -34,8 +34,8 @@ export async function POST(request: Request): Promise<Response> {
       ORDER BY id ASC
     `) as CostCenterOption[];
 
-    const { rawText } = parsedReq.data;
-    const analysis = await analyzeTransactionsWithLlm(rawText, costCenters);
+    const { rawText, source } = parsedReq.data;
+    const analysis = await analyzeTransactionsWithLlm(rawText, costCenters, source);
 
     const responsePayload = AnalyzeResponseSchema.parse({
       items: analysis.items,
@@ -44,6 +44,10 @@ export async function POST(request: Request): Promise<Response> {
       usedFallback: analysis.usedFallback,
       warning: analysis.warning,
     });
+
+    const auditRawInput = source
+      ? `[Planilha: ${source.fileName}${source.sheetName ? ` · Aba: ${source.sheetName}` : ''}]\n${rawText}`
+      : rawText;
 
     try {
       await sql`
@@ -54,7 +58,7 @@ export async function POST(request: Request): Promise<Response> {
           latency_ms
         )
         VALUES (
-          ${rawText},
+          ${auditRawInput},
           ${JSON.stringify(responsePayload.items)}::jsonb,
           ${responsePayload.modelUsed},
           ${responsePayload.latencyMs}
