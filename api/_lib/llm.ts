@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { AnalyzedItem, AnalyzedItemSchema, CostCenterOption } from './schemas.js';
 
 const AnalyzedItemsArraySchema = z.array(AnalyzedItemSchema).min(1);
+const LLM_FETCH_TIMEOUT_MS = 25_000;
 
 export interface AnalyzeLlmResult {
   items: AnalyzedItem[];
@@ -18,7 +19,7 @@ function buildSystemPrompt(costCenters: CostCenterOption[]): string {
       ? costCenters.map((cc) => `- id: ${cc.id}, name: "${cc.name}"`).join('\n')
       : '- id: null, name: "Operações & Logística"';
 
-  return `Você é o LedgerOps AI, um auditor e copiloto especialista em triagem financeira e operacional.
+  return `Você é o KrimataOps AI, um auditor e copiloto especialista em triagem financeira e operacional.
 Analise o texto livre, extrato ou linhas CSV enviadas pelo usuário e extraia cada lançamento financeiro em JSON estrito.
 
 Centros de custo disponíveis no banco de dados:
@@ -110,6 +111,7 @@ async function callGemini(
   for (const model of candidateModels) {
     const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST',
+      signal: AbortSignal.timeout(LLM_FETCH_TIMEOUT_MS),
       headers: {
         'Content-Type': 'application/json',
         'x-goog-api-key': apiKey,
@@ -202,6 +204,7 @@ async function callAnthropic(
   const model = process.env['ANTHROPIC_MODEL'] || 'claude-sonnet-4-20250514';
   const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
+    signal: AbortSignal.timeout(LLM_FETCH_TIMEOUT_MS),
     headers: {
       'Content-Type': 'application/json',
       'x-api-key': apiKey,
@@ -242,6 +245,7 @@ async function callOpenAI(
   const model = process.env['OPENAI_MODEL'] || 'gpt-4o-mini';
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
+    signal: AbortSignal.timeout(LLM_FETCH_TIMEOUT_MS),
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,

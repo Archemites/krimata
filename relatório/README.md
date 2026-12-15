@@ -1,4 +1,4 @@
-# Relatório Consolidado — Execução Multi-Agente (`LedgerOps AI`)
+# Relatório Consolidado — Execução Multi-Agente (`KrimataOps AI`)
 
 Este documento consolida o trabalho executado em duas ondas pelos 4 agentes especializados para implementar a arquitetura definida em [`spec.md`](file:///c:/Users/T7%20-%20Guilherme/Documents/krimata/spec.md).
 
@@ -86,6 +86,6 @@ Como ambas as tabelas legadas estão vazias (`0` registros), a migração para o
 | Verificação | Resultado | Detalhes |
 | :--- | :--- | :--- |
 | `npm run typecheck:api` | **Passou (`exit code 0`)** | Sem erros de TypeScript estrito em `api/`. |
-| `npm run build` | **Passou (`exit code 0`)** | Build de produção em `dist/ledgerops-ai` (`746.38 kB` no chunk inicial; warning de budget de `500.00 kB`). |
+| `npm run build` | **Passou (`exit code 0`)** | Build de produção em `dist/krimataops-ai` (`746.38 kB` no chunk inicial; warning de budget de `500.00 kB`). |
 | `npx ng test --watch=false` | **Passou (`exit code 0`)** | `1` arquivo de teste (`src/app/app.spec.ts`), `2 passed (2)`. |
 | Segurança e Contratos (`spec.md` §7) | **Aprovado** | Sem segredos em `src/`, sem `pg.Pool`/ORM em `api/`, validação Zod com `400 Bad Request` nas rotas `POST` e contratos alinhados. |

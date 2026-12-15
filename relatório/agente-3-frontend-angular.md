@@ -32,5 +32,5 @@
 - **Human-in-the-loop fluido:** Edição inline direta na tabela sem modais extras, com validação de descrição não vazia e valor positivo antes do envio em lote (`POST /api/transactions/batch`).
 
 ## 5. Resultado de Build e Testes
-- **`npm run build`:** Sucesso (`exit code 0`), bundle gerado em `dist/ledgerops-ai` (aviso de budget inicial: `746.38 kB` vs `500.00 kB` devido à inclusão do `zod` no bundle do frontend).
+- **`npm run build`:** Sucesso (`exit code 0`), bundle gerado em `dist/krimataops-ai` (aviso de budget inicial: `746.38 kB` vs `500.00 kB` devido à inclusão do `zod` no bundle do frontend).
 - **`npx ng test --watch=false`:** Sucesso (`exit code 0`), `1` arquivo de teste (`src/app/app.spec.ts`), `2 passed (2)`.

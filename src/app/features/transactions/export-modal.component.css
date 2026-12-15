@@ -1,9 +1,3 @@
-.modal-backdrop{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.52);display:flex;align-items:center;justify-content:center;padding:1.25rem}
-.modal-dialog{width:100%;max-width:1120px;max-height:90vh;background:var(--surface);border:1px solid var(--border-strong);border-radius:6px;box-shadow:0 20px 50px rgba(15,23,42,.22);display:flex;flex-direction:column;overflow:hidden}
-.modal-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.95rem 1.25rem;border-bottom:1px solid var(--border)}
-.modal-title{font-size:1.08rem;font-weight:600;color:var(--text)}
-.modal-subtitle{margin-top:.15rem;font-size:.82rem;color:var(--text-secondary)}
-.modal-body{display:grid;grid-template-columns:280px 1fr;min-height:0;flex:1;overflow:hidden}
 .config-sidebar{padding:1rem 1.15rem;border-right:1px solid var(--border);background:var(--surface-subtle);overflow-y:auto;display:flex;flex-direction:column;gap:1.15rem}
 .config-group{display:flex;flex-direction:column;gap:.5rem}
 .config-group-head{display:flex;align-items:center;justify-content:space-between}
@@ -36,8 +30,5 @@
 .sheet-tab{display:inline-flex;align-items:center;gap:.35rem;padding:.32rem .7rem;border:1px solid var(--border-strong);border-radius:4px 4px 0 0;background:#e2e8f0;color:var(--text-secondary);font:inherit;font-size:.76rem;font-weight:500;cursor:pointer;white-space:nowrap}
 .sheet-tab.active{background:var(--surface);color:var(--text);font-weight:600;border-bottom-color:var(--surface)}
 .sheet-tab-count{font-size:.7rem;color:var(--text-muted);font-variant-numeric:tabular-nums}
-.modal-footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem 1.25rem;border-top:1px solid var(--border);background:var(--surface)}
-.footer-note{font-size:.78rem;color:var(--text-muted)}
-.footer-actions{display:flex;align-items:center;gap:.55rem}
 @media (hover:hover) and (pointer:fine){.link-btn:hover{text-decoration:underline}.theme-btn:hover:not(.active){border-color:#9ca3af}.sheet-tab:hover:not(.active){background:#eef2f6;color:var(--text)}}
-@media (max-width:860px){.modal-body{grid-template-columns:1fr;overflow-y:auto}.config-sidebar{border-right:none;border-bottom:1px solid var(--border)}}
+@media (max-width:860px){.config-sidebar{border-right:none;border-bottom:1px solid var(--border)}}

@@ -1,4 +1,4 @@
-# LedgerOps AI (`krimata`)
+# KrimataOps AI (`krimata`)
 
 Aplicação full-stack AI-Native para triagem, categorização e auditoria de lançamentos financeiros e operacionais a partir de texto não estruturado ou CSV.
 
@@ -45,7 +45,7 @@ Aplicação full-stack AI-Native para triagem, categorização e auditoria de la
 ## Scripts Disponíveis
 
 - `npm start`: inicia o servidor de desenvolvimento (`http://localhost:4200`)
-- `npm run build`: compila a aplicação Angular para produção (`dist/ledgerops-ai/browser`)
+- `npm run build`: compila a aplicação Angular para produção (`dist/krimataops-ai/browser`)
 - `npm run typecheck:api`: verifica a tipagem TypeScript das funções em `/api`
 - `npm test`: executa os testes unitários com Vitest
 

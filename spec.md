@@ -1,4 +1,4 @@
-# SPEC.md — LedgerOps AI (Copiloto de Finanças & Operações)
+# SPEC.md — KrimataOps AI (Copiloto de Finanças & Operações)
 
 ## 1. Visão Geral e Arquitetura
 Aplicação full-stack AI-Native para triagem, categorização automática e auditoria de lançamentos financeiros e operacionais a partir de texto livre ou linhas de extrato/CSV.
@@ -15,7 +15,7 @@ Aplicação full-stack AI-Native para triagem, categorização automática e aud
 ## 2. Estrutura de Diretórios
 
 ```text
-ledgerops-ai/
+krimataops-ai/
 ├── api/
 │   ├── _lib/
 │   │   ├── db.ts              # Cliente Neon (@neondatabase/serverless)

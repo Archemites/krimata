@@ -1,4 +1,4 @@
--- LedgerOps AI — Schema PostgreSQL (Neon)
+-- KrimataOps AI — Schema PostgreSQL (Neon)
 
 CREATE TABLE IF NOT EXISTS cost_centers (
   id SERIAL PRIMARY KEY,

@@ -1,5 +1,6 @@
 import { getSql } from './_lib/db.js';
 import { analyzeTransactionsWithLlm } from './_lib/llm.js';
+import { checkRateLimit } from './_lib/rate-limit.js';
 import {
   AnalyzeRequestSchema,
   AnalyzeResponseSchema,
@@ -7,6 +8,11 @@ import {
 } from './_lib/schemas.js';
 
 export async function POST(request: Request): Promise<Response> {
+  const rateLimited = checkRateLimit(request, { key: 'analyze', limit: 20, windowMs: 60_000 });
+  if (rateLimited) {
+    return rateLimited;
+  }
+
   try {
     const body = await request.json().catch(() => null);
     const parsedReq = AnalyzeRequestSchema.safeParse(body);

@@ -1,50 +1,50 @@
-import { z } from 'zod';
+import { z } from 'zod/mini';
 
 export const TransactionTypeSchema = z.enum(['IN', 'OUT']);
 
 export const AnalyzedItemSchema = z.object({
-  description: z.string().min(1),
-  amount: z.number().positive(),
+  description: z.string().check(z.minLength(1)),
+  amount: z.number().check(z.positive()),
   transactionType: TransactionTypeSchema,
-  suggestedCostCenterId: z.number().int().nullable(),
+  suggestedCostCenterId: z.nullable(z.int()),
   suggestedCostCenterName: z.string(),
-  occurredAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  occurredAt: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)),
   hasAnomaly: z.boolean(),
-  anomalyReason: z.string().nullable(),
+  anomalyReason: z.nullable(z.string()),
 });
 
 export const AnalyzeResponseSchema = z.object({
   items: z.array(AnalyzedItemSchema),
   modelUsed: z.string(),
   latencyMs: z.number(),
-  usedFallback: z.boolean().optional(),
-  warning: z.string().nullable().optional(),
+  usedFallback: z.optional(z.boolean()),
+  warning: z.optional(z.nullable(z.string())),
 });
 
 export const DashboardSummarySchema = z.object({
   totalIn: z.number(),
   totalOut: z.number(),
   balance: z.number(),
-  anomalyCount: z.number().int(),
+  anomalyCount: z.int(),
 });
 
 export const CostCenterSchema = z.object({
-  id: z.number().int(),
-  name: z.string().min(1),
+  id: z.int(),
+  name: z.string().check(z.minLength(1)),
   monthlyBudget: z.number(),
   spent: z.number(),
 });
 
 export const TransactionSchema = z.object({
-  id: z.number().int(),
-  description: z.string().min(1),
+  id: z.int(),
+  description: z.string().check(z.minLength(1)),
   amount: z.number(),
   transactionType: TransactionTypeSchema,
-  costCenterId: z.number().int().nullable(),
+  costCenterId: z.nullable(z.int()),
   costCenterName: z.string(),
   occurredAt: z.string(),
   hasAnomaly: z.boolean(),
-  anomalyReason: z.string().nullable(),
+  anomalyReason: z.nullable(z.string()),
 });
 
 export const DashboardResponseSchema = z.object({
@@ -54,7 +54,7 @@ export const DashboardResponseSchema = z.object({
 });
 
 export const BatchTransactionsResponseSchema = z.object({
-  insertedCount: z.number().int().nonnegative(),
+  insertedCount: z.int().check(z.nonnegative()),
 });
 
 export type TransactionType = z.infer<typeof TransactionTypeSchema>;

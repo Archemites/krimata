@@ -1,39 +1,37 @@
 import { Routes } from '@angular/router';
-import { AuditComponent } from './features/audit/audit.component';
-import { CostCentersComponent } from './features/cost-centers/cost-centers.component';
-import { DashboardComponent } from './features/dashboard/dashboard.component';
-import { TransactionsComponent } from './features/transactions/transactions.component';
-import { TriageComponent } from './features/triage/triage.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'visao-geral' },
   {
     path: 'visao-geral',
-    component: DashboardComponent,
+    loadComponent: () =>
+      import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
     title: 'Krimata — Visão Geral',
     data: { tabIndex: 0 },
   },
   {
     path: 'lancamentos',
-    component: TransactionsComponent,
+    loadComponent: () =>
+      import('./features/transactions/transactions.component').then((m) => m.TransactionsComponent),
     title: 'Krimata — Lançamentos',
     data: { tabIndex: 1 },
   },
   {
     path: 'centros-de-custo',
-    component: CostCentersComponent,
+    loadComponent: () =>
+      import('./features/cost-centers/cost-centers.component').then((m) => m.CostCentersComponent),
     title: 'Krimata — Centros de Custo',
     data: { tabIndex: 2 },
   },
   {
     path: 'auditoria',
-    component: AuditComponent,
+    loadComponent: () => import('./features/audit/audit.component').then((m) => m.AuditComponent),
     title: 'Krimata — Auditoria',
     data: { tabIndex: 3 },
   },
   {
     path: 'importacao',
-    component: TriageComponent,
+    loadComponent: () => import('./features/triage/triage.component').then((m) => m.TriageComponent),
     title: 'Krimata — Importação',
     data: { tabIndex: 4 },
   },

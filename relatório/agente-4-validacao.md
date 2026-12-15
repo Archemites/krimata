@@ -22,5 +22,5 @@ Nenhuma correção foi necessária; todos os comandos passaram na primeira execu
 | Comando | Status | Saída / Observações |
 | :--- | :--- | :--- |
 | `npm run typecheck:api` | **Passou (`exit code 0`)** | `tsc -p tsconfig.api.json` concluído sem erros de tipagem estrita. |
-| `npm run build` | **Passou (`exit code 0`)** | `ng build` concluído em `17.056 s`; bundle em `dist/ledgerops-ai` (`Initial total: 746.38 kB`; aviso de budget inicial de `500.00 kB` excedido em `246.38 kB` devido ao `zod`). |
+| `npm run build` | **Passou (`exit code 0`)** | `ng build` concluído em `17.056 s`; bundle em `dist/krimataops-ai` (`Initial total: 746.38 kB`; aviso de budget inicial de `500.00 kB` excedido em `246.38 kB` devido ao `zod`). |
 | `npx ng test --watch=false` | **Passou (`exit code 0`)** | Vitest `v4.1.12`: `Test Files 1 passed (1)`, `Tests 2 passed (2)` em `src/app/app.spec.ts` (`should create the app`). |

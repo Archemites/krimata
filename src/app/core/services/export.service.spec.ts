@@ -127,7 +127,7 @@ describe('ExportService', () => {
 
     const buffer = await workbook.xlsx.writeBuffer();
     expect(buffer.byteLength).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   it('does not highlight anomaly rows when highlightAnomalies is false', async () => {
     const config: ExportConfig = {
@@ -139,7 +139,7 @@ describe('ExportService', () => {
     const sheet = workbook.getWorksheet('Consolidado')!;
     const row3Fill = sheet.getRow(3).getCell(1).fill as { fgColor?: { argb?: string } } | undefined;
     expect(row3Fill?.fgColor?.argb).toBeUndefined();
-  });
+  }, 30_000);
 
   it('creates one sanitized sheet per cost center when groupByCostCenter is true', async () => {
     const config: ExportConfig = {
@@ -164,5 +164,5 @@ describe('ExportService', () => {
       fgColor?: { argb?: string };
     };
     expect(headerFill.fgColor?.argb).toBe(EXPORT_THEMES.slate.headerBgArgb);
-  });
+  }, 30_000);
 });

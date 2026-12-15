@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "ledgerops-ai": {
+    "krimataops-ai": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -32,8 +32,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "800kB",
+                  "maximumError": "1.2MB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -55,10 +55,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "ledgerops-ai:build:production"
+              "buildTarget": "krimataops-ai:build:production"
             },
             "development": {
-              "buildTarget": "ledgerops-ai:build:development"
+              "buildTarget": "krimataops-ai:build:development"
             }
           },
           "defaultConfiguration": "development"

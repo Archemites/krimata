@@ -1,7 +1,13 @@
 import { getSql } from '../_lib/db.js';
+import { checkRateLimit } from '../_lib/rate-limit.js';
 import { BatchTransactionsRequestSchema } from '../_lib/schemas.js';
 
 export async function POST(request: Request): Promise<Response> {
+  const rateLimited = checkRateLimit(request, { key: 'batch', limit: 30, windowMs: 60_000 });
+  if (rateLimited) {
+    return rateLimited;
+  }
+
   try {
     const body = await request.json().catch(() => null);
     const parsed = BatchTransactionsRequestSchema.safeParse(body);

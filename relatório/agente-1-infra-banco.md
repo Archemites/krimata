@@ -13,7 +13,7 @@
      - `'Comercial & Marketing'` (`10000.00`)
 
 2. [`vercel.json`](file:///c:/Users/T7%20-%20Guilherme/Documents/krimata/vercel.json) *(alterado)*
-   - Mantidos `$schema`, `buildCommand` (`"npm run build"`) e `outputDirectory` (`"dist/ledgerops-ai/browser"`).
+   - Mantidos `$schema`, `buildCommand` (`"npm run build"`) e `outputDirectory` (`"dist/krimataops-ai/browser"`).
    - Adicionada a regra de rewrite `{ "source": "/api/(.*)", "destination": "/api/$1" }` antes de `{ "source": "/((?!api/).*)", "destination": "/index.html" }`, conforme `spec.md` §3.
 
 3. [`.env.example`](file:///c:/Users/T7%20-%20Guilherme/Documents/krimata/.env.example) *(alterado)*
